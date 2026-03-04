@@ -1,0 +1,78 @@
+<div class="dash fade-in">
+  <div class="page-head">
+    <div>
+      <h1>Buenos dias, Carlos <app-icon name="user" [size]="14"></app-icon></h1>
+      <p>Martes, 3 de Marzo 2026 &middot; Sistema de Facturacion UNAD</p>
+    </div>
+    <a routerLink="/cobros" class="btn btn-primary btn-sm">
+      <app-icon name="plus" [size]="14" style="color:#fff"></app-icon> Nuevo Cobro
+    </a>
+  </div>
+
+  <div class="stats-grid">
+    @for (s of stats; track s.lbl; let i = $index) {
+      <div class="stat-card" [style.animation-delay]="i * 80 + 'ms'">
+        <div class="stat-icon" [ngClass]="s.cls">
+          <app-icon [name]="s.icon" [size]="22"></app-icon>
+        </div>
+        <div class="stat-info">
+          <div class="stat-val">{{ s.val }}</div>
+          <div class="stat-lbl">{{ s.lbl }}</div>
+          <div class="stat-chg" [class.up]="s.up" [class.dn]="!s.up">
+            <app-icon [name]="s.up ? 'trending-up' : 'activity'" [size]="11"></app-icon>
+            {{ s.chg }}
+          </div>
+        </div>
+      </div>
+    }
+  </div>
+
+  <div class="two-cols">
+    <div class="card">
+      <div class="card-h">
+        <div>
+          <div class="card-title">
+            <app-icon name="activity" [size]="14"></app-icon> Ultimas Transacciones
+          </div>
+          <div class="card-sub">Facturas emitidas hoy</div>
+        </div>
+        <button class="btn btn-ghost btn-sm" (click)="t('Historial proximamente')">Ver todo &rarr;</button>
+      </div>
+      @for (tx of transactions; track tx.id) {
+        <div class="txn-row">
+          <div class="txn-av">{{ tx.name[0] }}</div>
+          <div class="txn-info">
+            <div class="txn-name">{{ tx.name }}</div>
+            <div class="txn-meta">{{ tx.id }} &middot; {{ tx.svc }}</div>
+          </div>
+          <div class="txn-right">
+            <div class="txn-amt">{{ tx.amount }}</div>
+            <div class="txn-time">{{ tx.time }}</div>
+          </div>
+          <span class="chip" [ngClass]="tx.ok ? 'chip-green' : 'chip-amber'">{{ tx.ok ? 'Pagado' : 'Pendiente' }}</span>
+        </div>
+      }
+    </div>
+
+    <div class="card">
+      <div class="card-h">
+        <div>
+          <div class="card-title">
+            <app-icon name="trending-up" [size]="14"></app-icon> Mas Cobrados
+          </div>
+          <div class="card-sub">Este mes</div>
+        </div>
+      </div>
+      @for (s of services; track s.name) {
+        <div class="bar-row">
+          <div class="bar-head">
+            <span>{{ s.name }}</span><span class="bar-amt">{{ s.amt }}</span>
+          </div>
+          <div class="bar-track">
+            <div class="bar-fill" [style.width]="s.pct + '%'" [style.background]="s.color"></div>
+          </div>
+        </div>
+      }
+    </div>
+  </div>
+</div>

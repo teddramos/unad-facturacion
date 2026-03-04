@@ -1,0 +1,320 @@
+<div class="cobros fade-in">
+
+  <div class="page-head">
+    <div>
+      <h1>💳 Cobros</h1>
+      <p>Gestión de pagos y servicios estudiantiles</p>
+    </div>
+    <div class="head-actions">
+      <button class="btn btn-ghost btn-sm" (click)="reset()">🔄 Limpiar</button>
+      @if (selectedItems().length > 0) {
+        <button class="btn btn-primary btn-sm mobile-only" (click)="showInvoicePanel.set(true)">
+          🧾 Ver Factura ({{ selectedItems().length }})
+        </button>
+      }
+    </div>
+  </div>
+
+  <div class="cobros-grid" [class.panel-open]="showInvoicePanel()">
+
+    <!-- LEFT COLUMN -->
+    <div class="left-col">
+
+      <!-- BUSCAR ESTUDIANTE -->
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">🔍 Buscar Estudiante</div>
+        </div>
+        <div class="search-box">
+          <span class="s-icon">🔍</span>
+          <input type="text" placeholder="Buscar por nombre, ID o cédula..."
+                 [value]="studentQuery()"
+                 (input)="onStudentSearch($any($event.target).value)">
+        </div>
+        @if (studentResults().length > 0) {
+          <div class="results-list">
+            @for (s of studentResults(); track s.id) {
+              <div class="result-item" (click)="selectStudent(s)">
+                <div class="r-av">{{ s.name[0] }}</div>
+                <div class="r-info">
+                  <div class="r-name">{{ s.name }}</div>
+                  <div class="r-meta">{{ s.id }} · {{ s.carrera }}</div>
+                </div>
+                <span class="chip chip-green">{{ s.estado }}</span>
+              </div>
+            }
+          </div>
+        }
+        @if (selectedStudent()) {
+          <div class="student-card">
+            <div class="sc-head">
+              <div class="sc-av">{{ selectedStudent()!.name[0] }}</div>
+              <div>
+                <div class="sc-name">{{ selectedStudent()!.name }}</div>
+                <div class="sc-id">ID: {{ selectedStudent()!.id }}</div>
+              </div>
+              <button class="btn-x" (click)="clearStudent()">✕</button>
+            </div>
+            <div class="sc-grid">
+              <div><label>Carrera</label><p>{{ selectedStudent()!.carrera }}</p></div>
+              <div><label>Semestre</label><p>{{ selectedStudent()!.semestre }}</p></div>
+              <div><label>Cédula</label><p>{{ selectedStudent()!.cedula }}</p></div>
+              <div><label>Estado</label><p>{{ selectedStudent()!.estado }}</p></div>
+              <div><label>Correo</label><p class="small-txt">{{ selectedStudent()!.email }}</p></div>
+              <div><label>Saldo</label>
+                <p [class.balance-ok]="selectedStudent()!.balance === 'RD$ 0.00'"
+                   [class.balance-warn]="selectedStudent()!.balance !== 'RD$ 0.00'">
+                  {{ selectedStudent()!.balance }}
+                </p>
+              </div>
+            </div>
+          </div>
+        }
+      </div>
+
+      <!-- SERVICIOS -->
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">📋 Servicios Disponibles</div>
+          <div class="filter-btns">
+            <button class="fbtn" [class.active]="filter()==='all'"      (click)="filter.set('all')">Todos</button>
+            <button class="fbtn" [class.active]="filter()==='academic'" (click)="filter.set('academic')">Académico</button>
+            <button class="fbtn" [class.active]="filter()==='campus'"   (click)="filter.set('campus')">Campus</button>
+          </div>
+        </div>
+        <div class="search-box" style="margin-bottom:14px">
+          <span class="s-icon">🔍</span>
+          <input type="text" placeholder="Buscar servicio..."
+                 [value]="serviceSearch()"
+                 (input)="serviceSearch.set($any($event.target).value)">
+        </div>
+        <div class="svc-grid">
+          @for (svc of filteredServices(); track svc.id) {
+            <div class="svc-card" [class.selected]="isSelected(svc.id)" (click)="toggleService(svc)">
+              <div class="svc-ico">{{ svc.icon }}</div>
+              <div class="svc-info">
+                <div class="svc-name">{{ svc.name }}</div>
+                <div class="svc-price">RD$ {{ svc.price | number }}.00</div>
+              </div>
+              @if (isSelected(svc.id)) { <span class="svc-chk">✓</span> }
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+
+    <!-- INVOICE PANEL -->
+    <div class="invoice-panel" [class.visible]="showInvoicePanel()">
+      <button class="panel-close mobile-only" (click)="showInvoicePanel.set(false)">✕ Cerrar panel</button>
+
+      <div class="inv-header">
+        <h3>🧾 Factura</h3>
+        <p>FAC-2026-XXXX · {{ today | date:'dd/MM/yyyy' }}</p>
+      </div>
+
+      <div class="inv-body">
+        @if (selectedItems().length === 0) {
+          <div class="inv-empty">
+            <span>🛒</span>
+            <p>Selecciona servicios</p>
+            <small>Agrega los servicios a cobrar</small>
+          </div>
+        }
+        @for (item of selectedItems(); track item.id) {
+          <div class="inv-line">
+            <span class="inv-nm">{{ item.icon }} {{ item.name }}</span>
+            <span class="inv-pr">{{ fmt(item.price) }}</span>
+            <button class="rm-btn" (click)="removeItem(item.id)">✕</button>
+          </div>
+        }
+      </div>
+
+      <!-- Adjustments -->
+      <div class="adj-section">
+        <div class="adj-label">🏷️ Descuento</div>
+        @if (discount().amount > 0) {
+          <div class="adj-applied disc-applied">
+            <span>{{ discount().description }}: {{ fmt(discount().amount) }}</span>
+            <button (click)="removeDiscount()">✕</button>
+          </div>
+        } @else {
+          <div class="adj-row">
+            <input type="text" placeholder="Descripción" [(ngModel)]="discDesc">
+            <input type="number" placeholder="RD$" [(ngModel)]="discAmt" min="0">
+            <button class="btn btn-outline btn-sm" (click)="applyDiscount()">✓</button>
+          </div>
+        }
+        <div class="adj-label" style="margin-top:10px">➕ Cargo Adicional</div>
+        @if (extra().amount > 0) {
+          <div class="adj-applied extra-applied">
+            <span>{{ extra().description }}: {{ fmt(extra().amount) }}</span>
+            <button (click)="removeExtra()">✕</button>
+          </div>
+        } @else {
+          <div class="adj-row">
+            <input type="text" placeholder="Descripción" [(ngModel)]="extraDesc">
+            <input type="number" placeholder="RD$" [(ngModel)]="extraAmt" min="0">
+            <button class="btn btn-primary btn-sm" (click)="applyExtra()">✓</button>
+          </div>
+        }
+      </div>
+
+      <!-- Totals -->
+      @if (selectedItems().length > 0) {
+        <div class="inv-totals">
+          <div class="t-row"><span>Subtotal</span><span>{{ fmt(totals().subtotal) }}</span></div>
+          @if (discount().amount > 0) {
+            <div class="t-row disc"><span>{{ discount().description }}</span><span>-{{ fmt(discount().amount) }}</span></div>
+          }
+          @if (extra().amount > 0) {
+            <div class="t-row extra"><span>{{ extra().description }}</span><span>+{{ fmt(extra().amount) }}</span></div>
+          }
+          <div class="t-row muted"><span>ITBIS (18%)</span><span>{{ fmt(totals().itbis) }}</span></div>
+          <div class="t-final"><span>TOTAL</span><span>{{ fmt(totals().total) }}</span></div>
+        </div>
+      }
+
+      <!-- Actions -->
+      <div class="inv-actions">
+        <button class="btn btn-ghost" (click)="reset()">✕ Cancelar</button>
+        <button class="btn btn-primary pay-btn"
+                [disabled]="!canGenerate()"
+                (click)="openPayment()">
+          💳 Registrar Pago
+        </button>
+      </div>
+    </div><!-- /invoice-panel -->
+  </div><!-- /cobros-grid -->
+
+  <!-- PAYMENT MODAL -->
+  <app-payment-modal
+    [open]="paymentModalOpen()"
+    [total]="totals().total"
+    (confirmed)="onPaymentConfirmed($event)"
+    (cancelled)="onPaymentCancelled()">
+  </app-payment-modal>
+
+  <!-- INVOICE PREVIEW MODAL -->
+  @if (invoiceModalOpen() && currentInvoice()) {
+    <div class="modal-bg" (click)="$event.target === $event.currentTarget && invoiceModalOpen.set(false)">
+      <div class="modal scale-in">
+        <div class="modal-h">
+          <span class="modal-ttl">🧾 Comprobante de Pago</span>
+          <button class="modal-x" (click)="invoiceModalOpen.set(false)">✕</button>
+        </div>
+        <div class="modal-b">
+          <div id="pdf-preview" class="pdf-preview">
+            <!-- Header -->
+            <div class="pdf-header">
+              <div class="pdf-logo">🎓</div>
+              <div class="pdf-org">
+                <h2>Universidad Adventista Dominicana</h2>
+                <p>Sistema de Facturación · Bonao, Monseñor Nouel</p>
+                <p>📞 809-525-8800 · facturacion&#64;unad.edu.do</p>
+              </div>
+              <div class="inv-num-box">
+                <div class="inv-num-val">{{ currentInvoice()!.number }}</div>
+                <div class="inv-num-dt">{{ fmtDate(currentInvoice()!.date) }}</div>
+              </div>
+            </div>
+
+            <!-- Meta -->
+            <div class="meta-grid">
+              <div class="meta-block">
+                <label>Estudiante</label><p>{{ currentInvoice()!.student.name }}</p>
+                <label>ID</label><p>{{ currentInvoice()!.student.id }}</p>
+                <label>Cédula</label><p>{{ currentInvoice()!.student.cedula }}</p>
+              </div>
+              <div class="meta-block">
+                <label>Carrera</label><p>{{ currentInvoice()!.student.carrera }}</p>
+                <label>Semestre</label><p>{{ currentInvoice()!.student.semestre }}</p>
+                <label>Estado</label><p class="green-txt">{{ currentInvoice()!.student.estado }}</p>
+              </div>
+              <div class="meta-block right-block">
+                <label>Cajero</label><p>{{ currentInvoice()!.cashier }}</p>
+                <label>Hora</label><p>{{ currentInvoice()!.date | date:'HH:mm' }}</p>
+                <label>Estado</label><p class="green-txt">✅ PAGADO</p>
+              </div>
+            </div>
+
+            <!-- Items table -->
+            <table class="inv-table">
+              <thead><tr><th>#</th><th>Servicio</th><th>Desc.</th><th class="right">Monto</th></tr></thead>
+              <tbody>
+                @for (item of currentInvoice()!.items; track item.id; let i = $index) {
+                  <tr>
+                    <td>{{ i+1 }}</td>
+                    <td>{{ item.icon }} {{ item.name }}</td>
+                    <td class="muted-td">{{ item.description }}</td>
+                    <td class="right bold-td">{{ fmt(item.price) }}</td>
+                  </tr>
+                }
+                @if (currentInvoice()!.discount.amount > 0) {
+                  <tr class="disc-row"><td colspan="3">{{ currentInvoice()!.discount.description }}</td><td class="right">-{{ fmt(currentInvoice()!.discount.amount) }}</td></tr>
+                }
+                @if (currentInvoice()!.extraCharge.amount > 0) {
+                  <tr class="extra-row"><td colspan="3">{{ currentInvoice()!.extraCharge.description }}</td><td class="right">+{{ fmt(currentInvoice()!.extraCharge.amount) }}</td></tr>
+                }
+              </tbody>
+            </table>
+
+            <!-- Totals -->
+            <div class="pdf-totals">
+              <div class="totals-box">
+                <div class="pt-row"><span>Subtotal</span><span>{{ fmt(currentInvoice()!.subtotal) }}</span></div>
+                @if (currentInvoice()!.discount.amount > 0) {
+                  <div class="pt-row green-row"><span>{{ currentInvoice()!.discount.description }}</span><span>-{{ fmt(currentInvoice()!.discount.amount) }}</span></div>
+                }
+                @if (currentInvoice()!.extraCharge.amount > 0) {
+                  <div class="pt-row amber-row"><span>{{ currentInvoice()!.extraCharge.description }}</span><span>+{{ fmt(currentInvoice()!.extraCharge.amount) }}</span></div>
+                }
+                <div class="pt-row muted-row"><span>ITBIS (18%)</span><span>{{ fmt(currentInvoice()!.itbis) }}</span></div>
+                <div class="pt-final"><span>TOTAL PAGADO</span><span>{{ fmt(currentInvoice()!.total) }}</span></div>
+              </div>
+            </div>
+
+            <!-- Payment section -->
+            <div class="payment-section">
+              <div class="payment-title">💳 Información de Pago</div>
+              <div class="payment-row">
+                <span>Método</span>
+                <span>
+                  <span [ngClass]="['chip', paymentBadgeClass(currentInvoice()!.payment.type)]">
+                    {{ currentInvoice()!.payment.icon }} {{ currentInvoice()!.payment.label }}
+                  </span>
+                </span>
+              </div>
+              @if (currentInvoice()!.payment.type === 'cash') {
+                <div class="payment-row"><span>Monto Recibido</span><span>{{ fmt(currentInvoice()!.payment.amountPaid ?? 0) }}</span></div>
+                <div class="payment-row change-row"><span>💰 Cambio Devuelto</span><span>{{ fmt(currentInvoice()!.change ?? 0) }}</span></div>
+              }
+              @if (currentInvoice()!.payment.reference) {
+                <div class="payment-row"><span>Referencia</span><span>{{ currentInvoice()!.payment.reference }}</span></div>
+              }
+              @if (currentInvoice()!.payment.cardLast4) {
+                <div class="payment-row"><span>Tarjeta</span><span>{{ currentInvoice()!.payment.cardBrand | titlecase }} •••• {{ currentInvoice()!.payment.cardLast4 }}</span></div>
+              }
+              @if (currentInvoice()!.payment.bankName) {
+                <div class="payment-row"><span>Banco Origen</span><span>{{ currentInvoice()!.payment.bankName }}</span></div>
+              }
+              @if (currentInvoice()!.payment.email) {
+                <div class="payment-row"><span>Cuenta</span><span>{{ currentInvoice()!.payment.email }}</span></div>
+              }
+            </div>
+
+            <div class="pdf-footer">
+              <p>Comprobante oficial de pago — Universidad Adventista Dominicana</p>
+              <p>{{ currentInvoice()!.number }} · RNC: 4-30-00000-0 · Conserve este recibo.</p>
+            </div>
+          </div>
+        </div>
+        <div class="modal-f">
+          <button class="btn btn-ghost" (click)="invoiceModalOpen.set(false)">✕ Cerrar</button>
+          <button class="btn btn-outline" (click)="printInvoice()">🖨️ Imprimir</button>
+          <button class="btn btn-primary" (click)="confirmInvoice()">✅ Finalizar</button>
+        </div>
+      </div>
+    </div>
+  }
+
+</div>

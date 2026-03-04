@@ -1,0 +1,88 @@
+<div class="login-root">
+  <app-toast />
+  <div class="bg-shapes">
+    <div class="bg-c c1"></div><div class="bg-c c2"></div>
+    <div class="bg-c c3"></div><div class="bg-c c4"></div>
+  </div>
+
+  <div class="login-card">
+    <div class="logo-center">
+      <div class="logo-box">
+        <app-icon name="graduation-cap" [size]="32" [strokeWidth]="1.5" style="color:#fff"></app-icon>
+      </div>
+      <div class="logo-name">UNAD</div>
+      <div class="logo-sub">Universidad Adventista Dominicana</div>
+    </div>
+
+    @if (panel() === 'login') {
+      <div class="panel fade-in">
+        <div class="panel-title"><h2>Iniciar Sesi&oacute;n</h2><p>Sistema de Facturaci&oacute;n Institucional</p></div>
+        <div class="form-group">
+          <label class="form-label">Usuario / Correo</label>
+          <div class="input-wrap">
+            <input class="form-input" type="text" placeholder="usuario@unad.edu.do" [(ngModel)]="email">
+            <span class="i-icon"><app-icon name="user" [size]="16"></app-icon></span>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Contrase&ntilde;a</label>
+          <div class="input-wrap">
+            <input class="form-input" [type]="showPass() ? 'text' : 'password'" placeholder="&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;" [(ngModel)]="password">
+            <span class="i-icon" (click)="togglePass()">
+              <app-icon [name]="showPass() ? 'eye-off' : 'eye'" [size]="16"></app-icon>
+            </span>
+          </div>
+        </div>
+        <div class="row-between">
+          <label class="check-wrap">
+            <input type="checkbox" [(ngModel)]="remember">
+            <span>Recordar usuario</span>
+          </label>
+          <a class="link" (click)="setPanel('forgot')">&iquest;Olvidaste tu contrase&ntilde;a?</a>
+        </div>
+        <button class="btn btn-primary btn-full" [disabled]="loading()" (click)="doLogin()">
+          @if (loading()) { <span class="spin-sm"></span> Verificando... }
+          @else {
+            <app-icon name="shield" [size]="16" style="color:#fff"></app-icon>
+            Acceder al Sistema
+          }
+        </button>
+        <div class="divider"><span>&oacute;</span></div>
+        <button class="btn btn-register btn-full" (click)="setPanel('register')">
+          <app-icon name="file-text" [size]="16"></app-icon>
+          Registrarse en L&iacute;nea
+        </button>
+      </div>
+    }
+
+    @if (panel() === 'forgot') {
+      <div class="panel fade-in">
+        <div class="panel-title"><h2>Recuperar Contrase&ntilde;a</h2><p>Te enviaremos instrucciones a tu correo</p></div>
+        <div class="form-group">
+          <label class="form-label">Correo Institucional</label>
+          <input class="form-input" type="email" placeholder="correo@unad.edu.do" [(ngModel)]="forgotEmail">
+        </div>
+        <button class="btn btn-primary btn-full" (click)="sendForgot()">
+          <app-icon name="download" [size]="16" style="color:#fff"></app-icon>
+          Enviar Instrucciones
+        </button>
+        <div class="back-link"><a class="link" (click)="setPanel('login')">&larr; Volver al inicio de sesi&oacute;n</a></div>
+      </div>
+    }
+
+    @if (panel() === 'register') {
+      <div class="panel fade-in">
+        <div class="panel-title"><h2>Registro en L&iacute;nea</h2><p>Crea tu cuenta institucional UNAD</p></div>
+        <div class="form-group"><label class="form-label">Nombre Completo</label><input class="form-input" type="text" placeholder="Tu nombre completo" [(ngModel)]="regName"></div>
+        <div class="form-group"><label class="form-label">Correo Institucional</label><input class="form-input" type="email" placeholder="correo@unad.edu.do" [(ngModel)]="regEmail"></div>
+        <div class="form-group"><label class="form-label">ID de Estudiante</label><input class="form-input" type="text" placeholder="2024-XXXX" [(ngModel)]="regId"></div>
+        <div class="form-group"><label class="form-label">Contrase&ntilde;a</label><input class="form-input" type="password" placeholder="M&iacute;nimo 8 caracteres" [(ngModel)]="regPass"></div>
+        <button class="btn btn-primary btn-full" (click)="sendRegister()">
+          <app-icon name="check" [size]="16" style="color:#fff"></app-icon>
+          Enviar Solicitud
+        </button>
+        <div class="back-link"><a class="link" (click)="setPanel('login')">&larr; Ya tengo cuenta</a></div>
+      </div>
+    }
+  </div>
+</div>

@@ -1,0 +1,188 @@
+<div class="app-shell">
+  <app-toast />
+
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="icon-btn" (click)="toggleSidebar()">
+        <app-icon name="menu" [size]="20"></app-icon>
+      </button>
+      <div class="breadcrumb">
+        <span class="bc-home">UNAD</span>
+        <span class="bc-sep">/</span>
+        <span class="bc-cur">{{ currentPage }}</span>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <button class="icon-btn rel" (click)="t('3 notificaciones pendientes')">
+        <app-icon name="bell" [size]="20"></app-icon>
+        <span class="badge">3</span>
+      </button>
+      <button class="icon-btn" (click)="t('Manual disponible en docs.unad.edu.do')">
+        <app-icon name="help-circle" [size]="20"></app-icon>
+      </button>
+      <div class="dd-wrap">
+        <button class="user-pill" (click)="toggleUserDd()">
+          <div class="avatar">CA</div>
+          <div class="user-info">
+            <span class="u-name">Carlos Aquino</span>
+            <span class="u-role">Cajero Senior</span>
+          </div>
+          <app-icon name="chevron-down" [size]="14"></app-icon>
+        </button>
+        @if (userDdOpen()) {
+          <div class="dd" (click)="closeUserDd()">
+            <div class="dd-head">Mi Cuenta</div>
+            <div class="dd-item" (click)="openProfile()">
+              <app-icon name="user" [size]="14"></app-icon> Ver Perfil
+            </div>
+            <div class="dd-item" (click)="openSettings()">
+              <app-icon name="settings" [size]="14"></app-icon> Configuraciones
+            </div>
+            <div class="dd-item" (click)="t('Modo oscuro proximamente')">
+              <app-icon name="moon" [size]="14"></app-icon> Modo Oscuro
+            </div>
+            <div class="dd-div"></div>
+            <div class="dd-item danger" (click)="logout()">
+              <app-icon name="log-out" [size]="14"></app-icon> Cerrar Sesi&oacute;n
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+  </header>
+
+  <div class="app-body">
+    @if (mobileMenuOpen()) {
+      <div class="overlay" (click)="closeMobileMenu()"></div>
+    }
+
+    <nav class="sidebar"
+         [class.collapsed]="!sidebarOpen() && !isMobile"
+         [class.mobile-open]="mobileMenuOpen()">
+      <div class="sb-head">
+        <div class="sb-logo">
+          <app-icon name="graduation-cap" [size]="18" [strokeWidth]="1.5" style="color:#fff"></app-icon>
+        </div>
+        <div class="sb-title">
+          <span class="sb-t-name">UNAD</span>
+          <span class="sb-t-sub">Facturaci&oacute;n</span>
+        </div>
+      </div>
+
+      <div class="sb-nav">
+        <div class="nav-sec">Principal</div>
+        <a routerLink="/dashboard" routerLinkActive="active"
+           [routerLinkActiveOptions]="{exact:true}"
+           class="nav-item" (click)="closeMobileMenu()">
+          <span class="ni"><app-icon name="layout-dashboard" [size]="18"></app-icon></span>
+          <span class="nl">Dashboard</span>
+        </a>
+
+        <div class="nav-sec">Operaciones</div>
+        <a routerLink="/cobros" routerLinkActive="active"
+           class="nav-item" (click)="closeMobileMenu()">
+          <span class="ni"><app-icon name="credit-card" [size]="18"></app-icon></span>
+          <span class="nl">Cobros</span>
+          <span class="nav-badge">Nuevo</span>
+        </a>
+
+        <div class="nav-sec">Reportes</div>
+        <div class="nav-item" (click)="t('Facturas - en desarrollo')">
+          <span class="ni"><app-icon name="file-text" [size]="18"></app-icon></span>
+          <span class="nl">Facturas</span>
+        </div>
+        <div class="nav-item" (click)="t('Historial - en desarrollo')">
+          <span class="ni"><app-icon name="clock" [size]="18"></app-icon></span>
+          <span class="nl">Historial</span>
+        </div>
+
+        <div class="nav-sec">Sistema</div>
+        <div class="nav-item" (click)="openSettingsNav()">
+          <span class="ni"><app-icon name="settings" [size]="18"></app-icon></span>
+          <span class="nl">Configuraci&oacute;n</span>
+        </div>
+      </div>
+
+      <div class="sb-foot">
+        <div class="nav-item danger-item" (click)="logout()">
+          <span class="ni"><app-icon name="log-out" [size]="18"></app-icon></span>
+          <span class="nl">Cerrar Sesi&oacute;n</span>
+        </div>
+      </div>
+    </nav>
+
+    <main class="main-content">
+      <router-outlet />
+    </main>
+  </div>
+
+  <!-- PROFILE MODAL -->
+  @if (profileOpen()) {
+    <div class="modal-bg" (click)="closeProfile()">
+      <div class="modal scale-in" (click)="$event.stopPropagation()">
+        <div class="modal-h">
+          <span class="modal-ttl">
+            <app-icon name="user" [size]="18"></app-icon> Perfil de Usuario
+          </span>
+          <button class="modal-x" (click)="closeProfile()">
+            <app-icon name="x" [size]="18"></app-icon>
+          </button>
+        </div>
+        <div class="modal-b">
+          <div class="profile-banner">
+            <div class="profile-av">CA</div>
+            <div>
+              <div class="p-name">Carlos Aquino</div>
+              <div class="p-role">Cajero Senior &middot; Caja Principal</div>
+              <div class="p-email">carlos.aquino&#64;unad.edu.do</div>
+            </div>
+          </div>
+          <div class="form-grid">
+            <div class="form-group"><label class="form-label">Nombre</label><input class="form-input" value="Carlos Aquino"></div>
+            <div class="form-group"><label class="form-label">C&eacute;dula</label><input class="form-input" value="001-1234567-8"></div>
+            <div class="form-group"><label class="form-label">Tel&eacute;fono</label><input class="form-input" value="809-555-0192"></div>
+            <div class="form-group"><label class="form-label">Extensi&oacute;n</label><input class="form-input" value="Ext. 234"></div>
+            <div class="form-group full"><label class="form-label">Correo</label><input class="form-input" value="carlos.aquino&#64;unad.edu.do"></div>
+          </div>
+        </div>
+        <div class="modal-f">
+          <button class="btn btn-ghost" (click)="closeProfile()">Cancelar</button>
+          <button class="btn btn-primary" (click)="t('Perfil actualizado'); closeProfile()">
+            <app-icon name="save" [size]="14" style="color:#fff"></app-icon> Guardar
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- SETTINGS MODAL -->
+  @if (settingsOpen()) {
+    <div class="modal-bg" (click)="closeSettings()">
+      <div class="modal scale-in" (click)="$event.stopPropagation()">
+        <div class="modal-h">
+          <span class="modal-ttl">
+            <app-icon name="settings" [size]="18"></app-icon> Configuraciones
+          </span>
+          <button class="modal-x" (click)="closeSettings()">
+            <app-icon name="x" [size]="18"></app-icon>
+          </button>
+        </div>
+        <div class="modal-b">
+          @for (s of settingsList; track s.title) {
+            <div class="settings-item">
+              <div class="s-icon"><app-icon [name]="s.icon" [size]="18"></app-icon></div>
+              <div class="s-info">
+                <div class="s-title">{{ s.title }}</div>
+                <div class="s-sub">{{ s.sub }}</div>
+              </div>
+              <button class="btn btn-ghost btn-sm" (click)="t(s.title + ' proximamente')">Editar</button>
+            </div>
+          }
+        </div>
+        <div class="modal-f">
+          <button class="btn btn-primary" (click)="closeSettings()">Cerrar</button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

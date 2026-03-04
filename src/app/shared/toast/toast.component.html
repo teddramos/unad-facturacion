@@ -1,0 +1,12 @@
+<div class="toast-wrap">
+  @for (m of toastSvc.msgs(); track m.id) {
+    <div class="toast" [class]="'toast-' + m.type">
+      <app-icon
+        [name]="m.type === 'success' ? 'check' : m.type === 'error' ? 'x' : 'bell'"
+        [size]="14"
+        style="color:#fff; flex-shrink:0">
+      </app-icon>
+      {{ m.text }}
+    </div>
+  }
+</div>

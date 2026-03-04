@@ -1,0 +1,219 @@
+@if (open) {
+  <div class="pm-bg" (click)="$event.target === $event.currentTarget && cancel()">
+    <div class="pm-modal scale-in">
+
+      <!-- Header -->
+      <div class="pm-header">
+        <div class="pm-header-icon">💳</div>
+        <div>
+          <h2>Registrar Pago</h2>
+          <p>Selecciona el método de pago</p>
+        </div>
+        <button class="pm-close" (click)="cancel()">✕</button>
+      </div>
+
+      <!-- Total Banner -->
+      <div class="total-banner">
+        <span class="total-lbl">Total a Cobrar</span>
+        <span class="total-val">{{ fmt(total) }}</span>
+      </div>
+
+      <div class="pm-body">
+
+        <!-- Payment Methods Grid -->
+        <div class="methods-grid">
+          @for (opt of options; track opt.type) {
+            <button class="method-btn"
+                    [class.active]="selected() === opt.type"
+                    (click)="selected.set(opt.type)">
+              <span class="m-icon">{{ opt.icon }}</span>
+              <span class="m-label">{{ opt.label }}</span>
+              @if (selected() === opt.type) {
+                <span class="m-check">✓</span>
+              }
+            </button>
+          }
+        </div>
+
+        <!-- Method Details -->
+        <div class="method-detail">
+
+          <!-- CASH -->
+          @if (selected() === 'cash') {
+            <div class="detail-card fade-in">
+              <div class="detail-title">💵 Pago en Efectivo</div>
+              <div class="form-group">
+                <label class="form-label">Monto Recibido (RD$)</label>
+                <input class="form-input large-input"
+                       type="number"
+                       [ngModel]="cashGiven()"
+                       (ngModelChange)="cashGiven.set($event)"
+                       min="0" step="100">
+              </div>
+              <div class="quick-amounts">
+                @for (amt of suggestedAmounts(); track amt) {
+                  <button class="quick-btn" (click)="cashGiven.set(amt)">{{ fmt(amt) }}</button>
+                }
+              </div>
+              @if (cashGiven() >= total) {
+                <div class="change-box">
+                  <span class="change-lbl">💰 Cambio a devolver</span>
+                  <span class="change-val">{{ fmt(change()) }}</span>
+                </div>
+              } @else {
+                <div class="insufficient-box">
+                  <span>⚠️ Monto insuficiente — faltan {{ fmt(total - cashGiven()) }}</span>
+                </div>
+              }
+            </div>
+          }
+
+          <!-- TRANSFER -->
+          @if (selected() === 'transfer') {
+            <div class="detail-card fade-in">
+              <div class="detail-title">🏦 Transferencia Bancaria</div>
+              <div class="bank-info-card">
+                <div class="bank-row"><span>Banco:</span><strong>Banreservas</strong></div>
+                <div class="bank-row"><span>Cuenta:</span><strong>123-456789-0</strong></div>
+                <div class="bank-row"><span>Titular:</span><strong>UNAD</strong></div>
+                <div class="bank-row"><span>RNC:</span><strong>4-30-00000-0</strong></div>
+              </div>
+              <div class="form-group" style="margin-top:14px">
+                <label class="form-label">Número de Referencia *</label>
+                <input class="form-input"
+                       type="text"
+                       placeholder="Ej: TRF-20260303-001234"
+                       [ngModel]="reference()"
+                       (ngModelChange)="reference.set($event)">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Banco Origen</label>
+                <input class="form-input"
+                       type="text"
+                       placeholder="Ej: Banco Popular"
+                       [ngModel]="bankName()"
+                       (ngModelChange)="bankName.set($event)">
+              </div>
+            </div>
+          }
+
+          <!-- CREDIT / DEBIT CARD -->
+          @if (selected() === 'credit_card' || selected() === 'debit_card') {
+            <div class="detail-card fade-in">
+              <div class="detail-title">
+                {{ selected() === 'credit_card' ? '💳 Tarjeta de Crédito' : '💳 Tarjeta de Débito' }}
+              </div>
+              <div class="card-preview">
+                <div class="card-chip">▬</div>
+                <div class="card-num">•••• •••• •••• {{ cardLast4() || '????'}}</div>
+                <div class="card-brand-row">
+                  <span>{{ selected() === 'credit_card' ? 'CRÉDITO' : 'DÉBITO' }}</span>
+                  <span class="card-brand-badge">{{ cardBrand().toUpperCase() }}</span>
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Marca de la Tarjeta</label>
+                <div class="brand-btns">
+                  @for (brand of ['visa','mastercard','amex','discover']; track brand) {
+                    <button class="brand-btn" [class.active]="cardBrand() === brand"
+                            (click)="cardBrand.set(brand)">
+                      {{ brand | titlecase }}
+                    </button>
+                  }
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Últimos 4 Dígitos *</label>
+                <input class="form-input"
+                       type="text"
+                       maxlength="4"
+                       placeholder="1234"
+                       [ngModel]="cardLast4()"
+                       (ngModelChange)="cardLast4.set($event)"
+                       inputmode="numeric">
+              </div>
+              <div class="terminal-note">
+                <span>🖥️</span>
+                <p>Procesa el cobro en el terminal POS antes de confirmar.</p>
+              </div>
+            </div>
+          }
+
+          <!-- PAYPAL -->
+          @if (selected() === 'paypal') {
+            <div class="detail-card fade-in">
+              <div class="detail-title">🅿️ Pago con PayPal</div>
+              <div class="paypal-logo-wrap">
+                <div class="paypal-logo">PayPal</div>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Correo de la Cuenta PayPal *</label>
+                <input class="form-input"
+                       type="email"
+                       placeholder="cliente@ejemplo.com"
+                       [ngModel]="email()"
+                       (ngModelChange)="email.set($event)">
+              </div>
+              <div class="form-group">
+                <label class="form-label">ID de Transacción</label>
+                <input class="form-input"
+                       type="text"
+                       placeholder="PPL-XXXXXXXXXXXXXXX"
+                       [ngModel]="reference()"
+                       (ngModelChange)="reference.set($event)">
+              </div>
+            </div>
+          }
+
+          <!-- APPLE PAY -->
+          @if (selected() === 'apple_pay') {
+            <div class="detail-card fade-in center-card">
+              <div class="digital-pay-icon apple">🍎</div>
+              <h3>Apple Pay</h3>
+              <p>Solicita al cliente que acerque su iPhone o Apple Watch al terminal NFC.</p>
+              <div class="nfc-animation">
+                <div class="nfc-ring r1"></div>
+                <div class="nfc-ring r2"></div>
+                <div class="nfc-ring r3"></div>
+                <span class="nfc-icon">📡</span>
+              </div>
+              <div class="ready-badge">✅ Terminal NFC listo para recibir</div>
+            </div>
+          }
+
+          <!-- GOOGLE PAY -->
+          @if (selected() === 'google_pay') {
+            <div class="detail-card fade-in center-card">
+              <div class="digital-pay-icon google">🔵</div>
+              <h3>Google Pay</h3>
+              <p>Solicita al cliente que acerque su dispositivo Android al terminal NFC.</p>
+              <div class="nfc-animation">
+                <div class="nfc-ring r1"></div>
+                <div class="nfc-ring r2"></div>
+                <div class="nfc-ring r3"></div>
+                <span class="nfc-icon">📡</span>
+              </div>
+              <div class="ready-badge">✅ Terminal NFC listo para recibir</div>
+            </div>
+          }
+
+        </div><!-- /method-detail -->
+      </div><!-- /pm-body -->
+
+      <!-- Footer Actions -->
+      <div class="pm-footer">
+        <button class="btn btn-ghost" (click)="cancel()" [disabled]="processing()">✕ Cancelar</button>
+        <button class="btn btn-primary pm-confirm-btn"
+                [disabled]="!canConfirm() || processing()"
+                (click)="confirm()">
+          @if (processing()) {
+            <span class="spin-sm"></span> Procesando...
+          } @else {
+            ✅ Confirmar Pago · {{ fmt(total) }}
+          }
+        </button>
+      </div>
+
+    </div>
+  </div>
+}
